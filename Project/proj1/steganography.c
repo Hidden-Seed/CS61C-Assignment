@@ -22,12 +22,73 @@
 Color *evaluateOnePixel(Image *image, int row, int col)
 {
 	//YOUR CODE HERE
+	if (image == NULL) {
+		return NULL;
+	}
+
+	Color *new_color = malloc(sizeof(Color));
+	if (new_color == NULL) {
+		return NULL;
+	}
+
+	unsigned B_LSB = (image->image[row][col].B & 1u);
+	if (B_LSB == 1) {
+		new_color->R = new_color->G = new_color->B = 255;
+	} else {
+		new_color->R = new_color->G = new_color->B = 0;
+	}
+
+	return new_color;
 }
 
 //Given an image, creates a new image extracting the LSB of the B channel.
 Image *steganography(Image *image)
 {
 	//YOUR CODE HERE
+	if (image == NULL) return NULL;
+
+	Image *new_image = malloc(sizeof(Image));
+	if (new_image == NULL) { 
+		return NULL;
+	}
+
+	uint32_t rows = image->rows;
+	uint32_t cols = image->cols;
+	new_image->rows = rows;
+	new_image->cols = cols;
+
+	new_image->image = malloc(sizeof(Color *) * rows);
+	if (new_image->image == NULL) {
+    free(new_image);
+    return NULL;
+  }
+	
+	Color *color_tmp;
+
+	for (size_t i = 0; i < image->rows; i++){
+		new_image->image[i] = malloc(sizeof(Color) * cols);
+		if (new_image->image[i] == NULL) {
+      for (size_t k = 0; k < i; k++) free(new_image->image[k]);
+      free(new_image->image);
+      free(new_image);
+      return NULL;
+    }
+
+		for (size_t j = 0; j < image->cols; j++){
+			color_tmp = evaluateOnePixel(image, i, j);
+			if (color_tmp == NULL) {
+    		for (size_t k = 0; k <= i; k++) free(new_image->image[k]);
+    		free(new_image->image);
+    		free(new_image);
+    		return NULL;
+			}
+			
+			new_image->image[i][j] = *color_tmp;
+			free(color_tmp);
+		}
+	}
+
+	return new_image;
 }
 
 /*
@@ -46,4 +107,27 @@ Make sure to free all memory before returning!
 int main(int argc, char **argv)
 {
 	//YOUR CODE HERE
+	Image *image, *image_decode;
+	uint32_t rule;
+	char *filename;
+
+	if (argc != 2) {
+		printf("usage: %s filename\n",argv[0]);
+		printf("filename is an ASCII PPM file (type P3) with maximum value 255.\n");
+		exit(-1);
+	}
+	filename = argv[1];
+
+	image = readData(filename);
+	if (image == NULL) {
+    exit(-1);
+	}
+	image_decode = steganography(image);
+	if (image_decode == NULL) {
+		freeImage(image);
+		exit(-1);
+	}
+	writeData(image_decode);
+	freeImage(image);
+	freeImage(image_decode);
 }
