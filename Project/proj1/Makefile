@@ -36,6 +36,11 @@ gameoflife: imageloader.o gameoflife.o
 	$(CC) $(LDFLAGS) -o gameOfLife gameoflife.o imageloader.o
 	echo "Successfully compiled"
 	echo "Run ./frames.csh for various tests"
+	./frames.csh JohnConway 0x1808 100
+	for n in $(seq 10000 10100); do \
+		diff -q testOutputs/GliderGuns/GliderGuns_0x1808_${n}.ppm \
+		studentOutputs/GliderGuns/GliderGuns_0x1808_${n}.ppm || \
+		echo "DIFF at frame $n"; done
 
 gameoflifememcheck: gameoflife
 	valgrind $(VGFLAGS) ./gameOfLife testInputs/JohnConway.ppm 0x1808 > studentOutputs/temp.ppm

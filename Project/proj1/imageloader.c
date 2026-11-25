@@ -81,7 +81,7 @@ void writeData(Image *image)
 	//YOUR CODE HERE
 	uint32_t rows = image->rows, cols = image->cols;
 	printf("P3\n");
-	printf("%3u %3u\n", rows, cols);
+	printf("%u %u\n", cols, rows);
 	printf("255\n");
 
 	uint8_t R, G, B;

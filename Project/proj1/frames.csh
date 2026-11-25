@@ -69,5 +69,7 @@ while ($n < $max)
     @ n = $n + 1
 end
 echo "Making gif in $1.gif"
-convert -delay 20 -loop 0 -scale 400% $outdir/$1/*.ppm $1.gif
+# convert -delay 20 -loop 0 -scale 400% $outdir/$1/*.ppm $1.gif
+ffmpeg -y -framerate 5 -pattern_type glob -i "$outdir/$1/*.ppm" \
+       -vf "scale=iw*4:ih*4:flags=neighbor" -loop 0 "$1.gif"
 echo ""

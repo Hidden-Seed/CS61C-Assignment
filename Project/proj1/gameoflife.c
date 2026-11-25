@@ -23,6 +23,59 @@
 Color *evaluateOneCell(Image *image, int row, int col, uint32_t rule)
 {
 	//YOUR CODE HERE
+	if (image == NULL) {
+		return NULL;
+	}
+
+	Color *new_color = malloc(sizeof(Color));
+	if (new_color == NULL) {
+		return NULL;
+	}
+
+	uint32_t rows = image->rows;
+	uint32_t cols = image->cols;
+
+  uint32_t B_mask = rule & 0x1FFu;
+	uint32_t S_mask = (rule >> 9) & 0x1FFu;
+
+  Color *center = &image->image[row][col];
+  uint32_t cur = ((uint32_t)center->R << 16)
+               | ((uint32_t)center->G << 8)
+               |  (uint32_t)center->B;
+
+  uint32_t result = 0;
+
+  for (int bit = 0; bit < 24; bit++) {
+    int count = 0;
+
+    for (int di = -1; di <= 1; di++) {
+    	for (int dj = -1; dj <= 1; dj++) {
+        if (di == 0 && dj == 0) continue;
+
+          int r = ((row + di) % (int)rows + (int)rows) % (int)rows;
+          int c = ((col + dj) % (int)cols + (int)cols) % (int)cols;
+
+          Color *n = &image->image[r][c];
+        	uint32_t v = ((uint32_t)n->R << 16)
+                     | ((uint32_t)n->G << 8)
+                     |  (uint32_t)n->B;
+
+          if ((v >> bit) & 1u) count++;
+      }
+    }
+
+    int cur_bit = (cur >> bit) & 1u;
+    int new_bit = cur_bit ? ((S_mask >> count) & 1u)
+                          : ((B_mask >> count) & 1u);
+
+    result |= (uint32_t)new_bit << bit;
+  }
+
+  new_color->R = (result >> 16) & 0xFFu;
+  new_color->G = (result >> 8)  & 0xFFu;
+  new_color->B =  result        & 0xFFu;
+
+  return new_color;
 }
 
 //The main body of Life; given an image and a rule, computes one iteration of the Game of Life.
@@ -30,6 +83,48 @@ Color *evaluateOneCell(Image *image, int row, int col, uint32_t rule)
 Image *life(Image *image, uint32_t rule)
 {
 	//YOUR CODE HERE
+	Image *new_image = malloc(sizeof(Image));
+	if (new_image == NULL) { 
+		return NULL;
+	}
+
+	uint32_t rows = image->rows;
+	uint32_t cols = image->cols;
+	new_image->rows = rows;
+	new_image->cols = cols;
+
+	new_image->image = malloc(sizeof(Color *) * rows);
+	if (new_image->image == NULL) {
+    free(new_image);
+    return NULL;
+  }
+
+	Color *color_tmp;
+
+	for (size_t i = 0; i < image->rows; i++){
+		new_image->image[i] = malloc(sizeof(Color) * cols);
+		if (new_image->image[i] == NULL) {
+      for (size_t k = 0; k < i; k++) free(new_image->image[k]);
+      free(new_image->image);
+      free(new_image);
+      return NULL;
+    }
+
+		for (size_t j = 0; j < image->cols; j++){
+			color_tmp = evaluateOneCell(image, i, j, rule);
+			if (color_tmp == NULL) {
+    		for (size_t k = 0; k <= i; k++) free(new_image->image[k]);
+    		free(new_image->image);
+    		free(new_image);
+    		return NULL;
+			}
+			
+			new_image->image[i][j] = *color_tmp;
+			free(color_tmp);
+		}
+	}
+
+	return new_image;
 }
 
 /*
@@ -50,4 +145,31 @@ You may find it useful to copy the code from steganography.c, to start.
 int main(int argc, char **argv)
 {
 	//YOUR CODE HERE
+	Image *image, *new_image;
+	uint32_t rule;
+	char *filename;
+
+	if (argc != 3) {
+		printf("usage: %s filename rule\n",argv[0]);
+		printf("filename is an ASCII PPM file (type P3) with maximum value 255.\n");
+		printf("rule is a hex number beginning with 0x; Life is 0x1808.\n");
+		exit(-1);
+	}
+	filename = argv[1];
+
+	char *end;
+	rule = strtol(argv[2], &end, 16);
+
+	image = readData(filename);
+	if (image == NULL) {
+    exit(-1);
+	}
+	new_image = life(image, rule);
+	if (new_image == NULL) {
+		freeImage(image);
+		exit(-1);
+	}
+	writeData(new_image);
+	freeImage(image);
+	freeImage(new_image);
 }
