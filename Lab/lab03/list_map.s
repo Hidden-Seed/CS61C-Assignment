@@ -56,11 +56,7 @@ map:
     # Call the function in question on that value. DO NOT use a label (be prepared to answer why).
     # What function? Recall the parameters of "map"
     ### YOUR CODE HERE ###
-    addi sp, sp, -4
-    sw ra, 0(sp)
     jalr ra, s1, 0
-    lw ra, 0(sp)
-    addi sp, sp, 4
 
     # store the returned value back into the node
     # Where can you assume the returned value is?
