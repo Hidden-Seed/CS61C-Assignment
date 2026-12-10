@@ -22,6 +22,13 @@ class TestAbs(TestCase):
         t.check_scalar("a0", 1)
         t.execute()
 
+    def test_minus_one(self):
+        t = AssemblyTest(self, "abs.s")
+        t.input_scalar("a0", -1)
+        t.call("abs")
+        t.check_scalar("a0", 1)
+        t.execute()
+
     @classmethod
     def tearDownClass(cls):
         print_coverage("abs.s", verbose=False)
@@ -42,6 +49,14 @@ class TestRelu(TestCase):
         t.check_array(array0, [1, 0, 3, 0, 5, 0, 7, 0, 9])
         # generate the `assembly/TestRelu_test_simple.s` file and run it through venus
         t.execute()
+    
+    def test_error(self):
+        t = AssemblyTest(self, "relu.s")
+        array0 = t.array([])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("relu")
+        t.execute(code=78)
 
     @classmethod
     def tearDownClass(cls):
@@ -52,18 +67,70 @@ class TestArgmax(TestCase):
     def test_simple(self):
         t = AssemblyTest(self, "argmax.s")
         # create an array in the data section
-        raise NotImplementedError("TODO")
-        # TODO
+        array0 = t.array([1, 5, 3, -2, 7, -8, 4])
         # load address of the array into register a0
-        # TODO
+        t.input_array("a0", array0)
         # set a1 to the length of the array
-        # TODO
+        t.input_scalar("a1", len(array0))
         # call the `argmax` function
-        # TODO
+        t.call("argmax")
         # check that the register a0 contains the correct output
-        # TODO
+        t.check_scalar("a0", 4)
         # generate the `assembly/TestArgmax_test_simple.s` file and run it through venus
         t.execute()
+
+    def test_multiple(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([1, 5, 3, -2, 7, -8, 7])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        t.check_scalar("a0", 4)
+        t.execute()
+
+    def test_all_negative(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([-5, -2, -9])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        t.check_scalar("a0", 1)
+        t.execute()
+
+    def test_max_at_start(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([7, 1, 2])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        t.check_scalar("a0", 0)
+        t.execute()
+
+    def test_single_element(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([3])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", 1)
+        t.call("argmax")
+        t.check_scalar("a0", 0)
+        t.execute()
+
+    def test_tie_at_start(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([7, 7, 1])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        t.check_scalar("a0", 0)
+        t.execute()
+
+    def test_error(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        t.execute(code=77)
 
     @classmethod
     def tearDownClass(cls):

@@ -14,25 +14,34 @@
 # ==============================================================================
 relu:
     # Prologue
+    addi sp, sp, -4
+    sw s0, 0(sp)
 
+    add t0, x0, x0      # counter = 0
+
+    addi t1, x0, 1
+    bge a1, t1, loop_start
+    li a0, 17
+    li a1, 78
+    ecall
 
 loop_start:
-    
+    beq t0, a1, loop_end
 
-
-
-
-
-
+    lw s0, 0(a0)
+    bge s0, x0, loop_continue
+    sw x0, 0(a0)
 
 loop_continue:
-
-
+    addi t0, t0, 1
+    addi a0, a0, 4
+    j loop_start
 
 loop_end:
 
 
     # Epilogue
-
+    lw s0, 0(sp)
+    addi sp, sp, 4
     
 	ret
