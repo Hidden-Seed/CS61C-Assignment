@@ -195,6 +195,72 @@ class TestDot(TestCase):
         t.call("dot")
         t.execute(code=76) 
 
+    def test_stride_v0(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([1, 2, 3, 4, 5, 6])
+        array1 = t.array([1, 2, 3])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        # v0 = [1, 3, 5] with stride 2, v1 = [1, 2, 3] with unit stride
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 2)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.check_scalar("a0", 22)
+        t.execute()
+
+    def test_stride_both(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([1, 2, 3, 4, 5, 6])
+        array1 = t.array([7, 8, 9, 10, 11, 12])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        # v0 = [1, 3, 5], v1 = [7, 9, 11]
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 2)
+        t.input_scalar("a4", 2)
+        t.call("dot")
+        t.check_scalar("a0", 89)
+        t.execute()
+
+    def test_different_arrays(self):
+        # different values keep a mixed-up pointer from going unnoticed
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([1, 2, 3])
+        array1 = t.array([4, 5, 6])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.check_scalar("a0", 32)
+        t.execute()
+
+    def test_error_length_negative(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([1, 2, 3])
+        array1 = t.array([4, 5, 6])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        t.input_scalar("a2", -1)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.execute(code=75)
+
+    def test_error_stride_v0(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([1, 2, 3])
+        array1 = t.array([4, 5, 6])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 0)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.execute(code=76)
+
     @classmethod
     def tearDownClass(cls):
         print_coverage("dot.s", verbose=False)
@@ -202,7 +268,7 @@ class TestDot(TestCase):
 
 class TestMatmul(TestCase):
 
-    def do_matmul(self, m0, m0_rows, m0_cols, m1, m1_rows, m1_cols, result, code=0):
+    def do_matmul(self, m0, m0_rows, m0_cols, m1, m1_rows, m1_cols, result=None, code=0):
         t = AssemblyTest(self, "matmul.s")
         # we need to include (aka import) the dot.s file since it is used by matmul.s
         t.include("dot.s")
@@ -210,19 +276,24 @@ class TestMatmul(TestCase):
         # create arrays for the arguments and to store the result
         array0 = t.array(m0)
         array1 = t.array(m1)
-        array_out = t.array([0] * len(result))
+        array_out = t.array([0] * (len(result) if result is not None else 4))
 
         # load address of input matrices and set their dimensions
-        raise NotImplementedError("TODO")
-        # TODO
+        t.input_array("a0", array0)
+        t.input_scalar("a1", m0_rows)
+        t.input_scalar("a2", m0_cols)
+        t.input_array("a3", array1)
+        t.input_scalar("a4", m1_rows)
+        t.input_scalar("a5", m1_cols)
         # load address of output array
-        # TODO
+        t.input_array("a6", array_out)
 
         # call the matmul function
         t.call("matmul")
 
-        # check the content of the output array
-        # TODO
+        # check the content of the output array when a result is expected
+        if result is not None:
+            t.check_array(array_out, result)
 
         # generate the assembly file and run it through venus, we expect the simulation to exit with code `code`
         t.execute(code=code)
@@ -233,6 +304,42 @@ class TestMatmul(TestCase):
             [1, 2, 3, 4, 5, 6, 7, 8, 9], 3, 3,
             [30, 36, 42, 66, 81, 96, 102, 126, 150]
         )
+
+    def test_1x1(self):
+        self.do_matmul([2], 1, 1, [3], 1, 1, [6])
+
+    def test_non_square(self):
+        self.do_matmul(
+            [1, 2, 3, 4, 5, 6], 2, 3,
+            [7, 8, 9, 10, 11, 12], 3, 2,
+            [58, 64, 139, 154]
+        )
+
+    def test_row_vector_times_column(self):
+        self.do_matmul(
+            [1, 2, 3], 1, 3,
+            [4, 5, 6], 3, 1,
+            [32]
+        )
+
+    def test_error_m0_rows(self):
+        self.do_matmul([1, 2, 3, 4], 0, 2, [1, 2, 3, 4], 2, 2, code=72)
+
+    def test_error_m0_cols(self):
+        self.do_matmul([1, 2, 3, 4], 2, 0, [1, 2, 3, 4], 2, 2, code=72)
+
+    def test_error_m1_rows(self):
+        self.do_matmul([1, 2, 3, 4], 2, 2, [1, 2, 3, 4], 0, 2, code=73)
+
+    def test_error_m1_cols(self):
+        self.do_matmul([1, 2, 3, 4], 2, 2, [1, 2, 3, 4], 2, 0, code=73)
+
+    def test_error_mismatch(self):
+        self.do_matmul([1, 2, 3, 4, 5, 6], 2, 3, [1, 2, 3, 4], 2, 2, code=74)
+
+    def test_error_order(self):
+        # m0 is checked before m1, so a bad m0 wins even when both are bad
+        self.do_matmul([1, 2, 3, 4], 0, 0, [1, 2, 3, 4], 0, 0, code=72)
 
     @classmethod
     def tearDownClass(cls):

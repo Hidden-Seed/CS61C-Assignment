@@ -30,7 +30,7 @@ dot:
 
     add t0, x0, x0      # counter = 0
     mv s0, a0           # s0 = &arr_1
-    mv s1, a0           # s1 = &arr_2
+    mv s1, a1           # s1 = &arr_2
     add a0, x0, x0      # a0 = 0
     slli a3, a3, 2
     slli a4, a4, 2
