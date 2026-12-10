@@ -13,17 +13,14 @@
 #   this function terminates the program with error code 78.
 # ==============================================================================
 relu:
+    addi t0, x0, 1
+    blt a1, t0, error
+
     # Prologue
     addi sp, sp, -4
     sw s0, 0(sp)
-
+    
     add t0, x0, x0      # counter = 0
-
-    addi t1, x0, 1
-    bge a1, t1, loop_start
-    li a0, 17
-    li a1, 78
-    ecall
 
 loop_start:
     beq t0, a1, loop_end
@@ -45,3 +42,7 @@ loop_end:
     addi sp, sp, 4
     
 	ret
+error:
+    li a0, 17
+    li a1, 78
+    ecall

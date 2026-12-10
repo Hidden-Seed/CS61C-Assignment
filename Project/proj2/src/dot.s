@@ -18,16 +18,15 @@
 #   this function terminates the program with error code 76.
 # =======================================================
 dot:
+    addi t0, x0, 1     
+    blt a2, t0, error1
+    blt a3, t0, error2
+    blt a4, t0, error2
 
     # Prologue
     addi sp, sp, -8
     sw s0, 0(sp)
     sw s1, 4(sp)
-
-    addi t0, x0, 1     
-    blt a2, t0, error1
-    blt a3, t0, error2
-    blt a4, t0, error2
 
     add t0, x0, x0      # counter = 0
     mv s0, a0           # s0 = &arr_1

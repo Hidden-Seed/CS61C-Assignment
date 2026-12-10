@@ -15,14 +15,13 @@
 #   this function terminates the program with error code 77.
 # =================================================================
 argmax:
+    addi t0, x0, 1     
+    blt a1, t0, error
 
     # Prologue
     addi sp, sp, -8
     sw s0, 0(sp)
     sw s1, 4(sp)
-
-    addi t0, x0, 1     
-    blt a1, t0, error
 
     add t0, x0, x0      # counter = 0
     mv s0, a0           # s0 = &arr
