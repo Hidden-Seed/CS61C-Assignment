@@ -141,17 +141,59 @@ class TestDot(TestCase):
     def test_simple(self):
         t = AssemblyTest(self, "dot.s")
         # create arrays in the data section
-        raise NotImplementedError("TODO")
-        # TODO
+        array0 = t.array([i for i in range(1, 10)])
+        array1 = t.array([i for i in range(1, 10)])
         # load array addresses into argument registers
-        # TODO
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
         # load array attributes into argument registers
-        # TODO
+        t.input_scalar("a2", len(array0))
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
         # call the `dot` function
         t.call("dot")
         # check the return value
-        # TODO
+        t.check_scalar("a0", 285)
         t.execute()
+
+    def test_stride(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([i for i in range(1, 10)])
+        array1 = t.array([i for i in range(1, 10)])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        # v0 = [1, 2, 3], v1 = [1, 3, 5]
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 2)
+        t.call("dot")
+        t.check_scalar("a0", 22)
+        t.execute()
+
+    def test_error1(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([i for i in range(1, 10)])
+        array1 = t.array([i for i in range(1, 10)])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        # v0 = [1, 2, 3], v1 = [1, 3, 5]
+        t.input_scalar("a2", 0)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 2)
+        t.call("dot")
+        t.execute(code=75)
+
+    def test_error2(self):
+        t = AssemblyTest(self, "dot.s")
+        array0 = t.array([i for i in range(1, 10)])
+        array1 = t.array([i for i in range(1, 10)])
+        t.input_array("a0", array0)
+        t.input_array("a1", array1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 0)
+        t.call("dot")
+        t.execute(code=76) 
 
     @classmethod
     def tearDownClass(cls):
