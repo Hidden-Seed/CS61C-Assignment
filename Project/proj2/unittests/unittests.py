@@ -1,3 +1,6 @@
+import os
+import struct
+
 from unittest import TestCase
 from framework import AssemblyTest, print_coverage
 
@@ -510,6 +513,71 @@ class TestClassify(TestCase):
         t.check_file_output(out_file, ref_file)
         # compare the classification output with `check_stdout`
 
+    @staticmethod
+    def _path(relative):
+        # the tests run from unittests/, venus runs from the project root
+        return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), relative)
+
+    def _write_matrix(self, path, rows, cols):
+        with open(self._path(path), "wb") as f:
+            f.write(struct.pack("<ii", rows, cols))
+            f.write(struct.pack("<%di" % (rows * cols), *([1] * (rows * cols))))
+
+    def test_malloc_hidden_error(self):
+        # 32768 x 1 times 1 x 16384 asks for 32768 * 16384 * 4 bytes of hidden
+        # layer, which wraps to 2^31 and makes malloc fail
+        d = "outputs/test_classify"
+        m0 = f"{d}/m0_big.bin"
+        m1 = f"{d}/m1_one.bin"
+        inp = f"{d}/input_wide.bin"
+        out = f"{d}/out.bin"
+        os.makedirs(self._path(d), exist_ok=True)
+        try:
+            self._write_matrix(m0, 32768, 1)
+            self._write_matrix(m1, 1, 1)
+            self._write_matrix(inp, 1, 16384)
+            t = self.make_test()
+            t.input_scalar("a2", 0)
+            t.call("classify")
+            t.execute(args=[m0, m1, inp, out], code=88)
+        finally:
+            for p in (m0, m1, inp, out):
+                if os.path.exists(self._path(p)):
+                    os.remove(self._path(p))
+            if os.path.isdir(self._path(d)) and not os.listdir(self._path(d)):
+                os.rmdir(self._path(d))
+
+    def test_malloc_output_error(self):
+        # 1 x 1 times 1 x 16384 fits, but the 32768 x 1 m1 makes the output
+        # allocation 32768 * 16384 * 4 bytes, which wraps to 2^31
+        d = "outputs/test_classify"
+        m0 = f"{d}/m0_one.bin"
+        m1 = f"{d}/m1_tall.bin"
+        inp = f"{d}/input_wide.bin"
+        out = f"{d}/out.bin"
+        os.makedirs(self._path(d), exist_ok=True)
+        try:
+            self._write_matrix(m0, 1, 1)
+            self._write_matrix(m1, 32768, 1)
+            self._write_matrix(inp, 1, 16384)
+            t = self.make_test()
+            t.input_scalar("a2", 0)
+            t.call("classify")
+            t.execute(args=[m0, m1, inp, out], code=88)
+        finally:
+            for p in (m0, m1, inp, out):
+                if os.path.exists(self._path(p)):
+                    os.remove(self._path(p))
+            if os.path.isdir(self._path(d)) and not os.listdir(self._path(d)):
+                os.rmdir(self._path(d))
+
+    def test_wrong_argc(self):
+        # classify must exit 89 when argc is not 5
+        t = self.make_test()
+        t.input_scalar("a2", 0)
+        t.call("classify")
+        t.execute(args=["inputs/simple0/bin/m0.bin"], code=89)
+
     @classmethod
     def tearDownClass(cls):
         print_coverage("classify.s", verbose=False)
@@ -532,3 +600,4 @@ class TestMain(TestCase):
 
     def test1(self):
         self.run_main("inputs/simple1/bin", "1", "1")
+
