@@ -82,8 +82,8 @@ inner_loop_start:
     lw ra, 12(sp)
     addi sp, sp, 16
 
-    mul t2, s2, t0
-    add t2, t2, t1  # m * i + j
+    mul t2, s4, t0
+    add t2, t2, t1  #  i * k + j
     slli t2, t2, 2
     add t2, t2, s5
     sw a0, 0(t2)    # m2[i][j] = a0

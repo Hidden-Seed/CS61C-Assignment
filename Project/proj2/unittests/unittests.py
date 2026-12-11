@@ -322,6 +322,46 @@ class TestMatmul(TestCase):
             [32]
         )
 
+    def test_wide_output(self):
+        # m = 2, k = 4: the output has more columns than rows
+        self.do_matmul(
+            [1, 2, 3, 4], 2, 2,
+            [1, 2, 3, 4, 5, 6, 7, 8], 2, 4,
+            [11, 14, 17, 20, 23, 30, 37, 44]
+        )
+
+    def test_tall_output(self):
+        # m = 4, k = 2: the output has more rows than columns
+        self.do_matmul(
+            [3, 1, 4, 1], 4, 1,
+            [2, 5], 1, 2,
+            [6, 15, 2, 5, 8, 20, 2, 5]
+        )
+
+    def test_single_column_output(self):
+        # m = 3, k = 1: the output is a column vector
+        self.do_matmul(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9], 3, 3,
+            [1, 2, 3], 3, 1,
+            [14, 32, 50]
+        )
+
+    def test_single_row_output(self):
+        # m = 1, k = 3
+        self.do_matmul(
+            [1, 2, 3, 4, 5, 6], 1, 6,
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], 6, 3,
+            [231, 252, 273]
+        )
+
+    def test_non_square_inner_dim(self):
+        # n = 2, m = k = 3
+        self.do_matmul(
+            [1, 2, 3, 4, 5, 6], 3, 2,
+            [7, 8, 9, 10, 11, 12], 2, 3,
+            [27, 30, 33, 61, 68, 75, 95, 106, 117]
+        )
+
     def test_error_m0_rows(self):
         self.do_matmul([1, 2, 3, 4], 0, 2, [1, 2, 3, 4], 2, 2, code=72)
 
@@ -461,13 +501,13 @@ class TestClassify(TestCase):
         args = ["inputs/simple0/bin/m0.bin", "inputs/simple0/bin/m1.bin",
                 "inputs/simple0/bin/inputs/input0.bin", out_file]
         # call classify function
+        t.input_scalar("a2", 0)
         t.call("classify")
         # generate assembly and pass program arguments directly to venus
         t.execute(args=args)
 
         # compare the output file and
-        raise NotImplementedError("TODO")
-        # TODO
+        t.check_file_output(out_file, ref_file)
         # compare the classification output with `check_stdout`
 
     @classmethod
