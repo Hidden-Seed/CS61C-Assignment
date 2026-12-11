@@ -15,20 +15,43 @@
 #   this function terminates the program with error code 77.
 # =================================================================
 argmax:
+    addi t0, x0, 1     
+    blt a1, t0, error
 
     # Prologue
+    addi sp, sp, -8
+    sw s0, 0(sp)
+    sw s1, 4(sp)
 
+    add t0, x0, x0      # counter = 0
+    mv s0, a0           # s0 = &arr
+    lw s1, 0(s0)        # tmp_max = arr[0]
+    add a0, x0, x0      # tmp_max_index = 0
 
 loop_start:
-
-
-loop_continue:
-
-
-loop_end:
+    addi t0, t0, 1
+    
+    beq t0, a1, loop_end
+    addi s0, s0, 4     # start from a[1]
+    lw t1, 0(s0)
+    blt s1, t1, loop_continue
+    j loop_start
     
 
-    # Epilogue
+loop_continue:
+    mv s1, t1   # update max
+    mv a0, t0   # update max_index
+    j loop_start
 
+loop_end:
+    # Epilogue
+    lw s0, 0(sp)
+    lw s1, 4(sp)
+    addi sp, sp, 8
 
     ret
+
+error:
+    li a0, 17
+    li a1, 77
+    ecall
