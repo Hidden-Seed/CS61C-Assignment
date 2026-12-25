@@ -1,0 +1,3 @@
+student_output/*
+circ_files/*
+!circ_files/*_test.circ

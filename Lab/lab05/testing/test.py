@@ -46,14 +46,35 @@ class TestCase():
     else:
       return (False, "Did not match expected output")
 
+def to_reference_format(line):
+  cols = []
+  for tok in line.split():
+    if tok.startswith("0x"):
+      digits = tok[2:]
+      bits = len(digits) * 4
+      if all(c in "0123456789abcdefABCDEF" for c in digits):
+        binary = format(int(digits, 16), "0%db" % bits)
+      else:
+        binary = "U" * bits
+      cols.append(" ".join(binary[i:i + 4] for i in range(0, bits, 4)))
+    else:
+      cols.append(tok)
+  return "\t".join(cols)
+
 def compare_unbounded(student_out, reference_out, filename):
   passed = True
   student_output_array = []
+  # new Logisim prints a header line with the column names first
+  student_out.readline()
   while True:
-    line1 = student_out.readline().rstrip().decode("utf-8", "namereplace")
+    line1 = student_out.readline()
+    if not line1:
+      break
+    line1 = line1.rstrip().decode("utf-8", "namereplace")
     line2 = reference_out.readline().rstrip()
     if line2 == '':
       break
+    line1 = to_reference_format(line1)
     student_output_array.append(line1)
     m = re.match(line2, line1)
     if m == None or m.start() != 0 or m.end() != len(line2):
