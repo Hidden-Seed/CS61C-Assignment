@@ -1,0 +1,51 @@
+1. Maximum clock rate of the non-pipelined circuit
+
+The critical path is a register-to-register path, so one clock period must cover the
+launching register's CLK-to-Q delay, the combinational logic delay and the capturing
+register's setup time.
+
+The inputs in1 and in2 are assumed to come from clocked registers, so the longest path is:
+
+  input register (CLK-to-Q) -> Multiplier (60ns) -> Adder (45ns)
+  -> state register (setup)
+
+  T_clk >= 10 + 60 + 45 + 10 = 125 ns
+
+The state-register feedback path is shorter:
+
+  state register (CLK-to-Q) -> Adder (45ns) -> state register (setup)
+  T = 10 + 45 + 10 = 65 ns
+
+The critical path is therefore 125ns, and
+
+  f_max = 1 / 125ns = 8 MHz
+
+The hold time of 5ns is a separate constraint and does not affect the maximum clock
+frequency calculation. (The shortest register-to-register path, 10 + 45 = 55ns, is much
+larger than 5ns, so there is no hold violation.)
+
+2. Maximum clock rate of the pipelined circuit
+
+The pipeline adds a register between the multiplier and the adder. The clock period must
+now cover only one stage:
+
+  Multiply stage:
+    input register (CLK-to-Q) -> Multiplier (60ns)
+    -> pipeline register (setup)
+    T = 10 + 60 + 10 = 80 ns
+
+  Add stage:
+    pipeline register (CLK-to-Q) -> Adder (45ns)
+    -> state register (setup)
+    T = 10 + 45 + 10 = 65 ns
+
+The critical path is the multiply stage, 80ns, so
+
+  f_max = 1 / 80ns = 12.5 MHz
+
+No pipeline bubbles are needed. Each multiplication is independent of the previous
+result; the multiplier only depends on the incoming inputs in1/in2, which do not wait
+for the adder's feedback. The only dependency is the state feedback in the add stage
+(state register -> adder -> state register), which stays entirely inside that stage.
+The pipeline register simply delays each product by one clock cycle, so the pipelined
+output is the same sequence as the non-pipelined output with one extra leading zero.
